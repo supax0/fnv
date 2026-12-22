@@ -1,0 +1,5 @@
+// The root file of the fnv package: the Arabic spellings of its modules.
+
+module combine { ar: دمج };
+module hash { ar: تجزئة };
+module text_index_map { ar: خريطة_نص_فهرس };
