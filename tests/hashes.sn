@@ -1,0 +1,94 @@
+// FNV-1a values and the containers built on them. The values are those of Go
+// go1.23.4, src/hash/fnv/fnv_test.go (golden32a); those of the combined
+// hashes are FNV-1a of 64 bits computed with CPython.
+import std.debug.assert;
+import std.text.from_bytes;
+import std.text.number;
+import fnv.combine;
+import fnv.hash;
+import fnv.text_index_map;
+
+@@test
+def published_values(): unit {
+    let texts: vector string = ["", "a", "ab", "abc"];
+    let small: vector u32 = [0x811C9DC5, 0xE40C292C, 0x4D2505CA, 0x1A47E90B];
+    for i in 0..4 {
+        let bytes: vector u8 = bytes_from_text(copy_text(&texts[i as uint]));
+        assert(fnv1a32_bytes(&bytes) == small[i as uint]);
+        assert(fnv1a32_text(&texts[i as uint]) == small[i as uint]);
+        assert(hash_bytes_fnv1a(&bytes) == (small[i as uint] as uint));
+        assert(hash_text_fnv1a(&texts[i as uint]) == (small[i as uint] as uint));
+        assert(هاش_فنڤ1أ_غير_موقع_للبايتات(&bytes) == (small[i as uint] as uint));
+        assert(هاش_فنڤ1أ_غير_موقع_للنص(&texts[i as uint]) == (small[i as uint] as uint));
+    };
+}
+
+@@test
+def combined_hashes_are_fnv_1a_of_their_bytes(): unit {
+    // Each part is folded as its 8 bytes from the lowest.
+    let parts: vector uint = [1, 18446744073709551615, 0x0123456789ABCDEF];
+    assert(hash_combine_all(&parts) == 441238459341946108);
+    assert(hash_combine3(parts[0], parts[1], parts[2]) == 441238459341946108);
+    assert(hash_combine2(parts[0], parts[1]) == 14156918568301265052);
+    assert(hash_combine(hash_combine_seed(), 1) == 9929646806074584996);
+    let nothing: vector uint = [];
+    assert(hash_combine_all(&nothing) == hash_combine_seed());
+    assert(hash_combine_seed() == 14695981039346656037);
+    assert(hash_combine2(1, 2) != hash_combine2(2, 1));
+}
+
+def has_count(found: option uint, expected: uint): bool {
+    match found with | option.some(value) -> { return value == expected; } | option.none -> { return false; };
+}
+
+def no_count(found: option uint): bool {
+    match found with | option.some(_) -> { return false; } | option.none -> { return true; };
+}
+
+def put(map: &mutable text_index_map, key: string, value: uint): option uint {
+    match text_index_map_insert(map, key, value) with
+    | result.ok(before) -> { return before; }
+    | result.err(_) -> { assert(false); return option.none(); };
+}
+
+@@test
+def a_map_from_texts_to_numbers(): unit {
+    let map: mutable text_index_map = new_text_index_map();
+    assert(text_index_map_length(&map) == 0);
+    assert(no_count(put(&mutable map, "one", 1)));
+    assert(no_count(put(&mutable map, "", 0)));
+    assert(has_count(put(&mutable map, "one", 11), 1));
+    assert(text_index_map_length(&map) == 2);
+    assert(has_count(text_index_map_get(&map, &"one"), 11));
+    assert(text_index_map_contains(&map, &"") && !text_index_map_contains(&map, &"two"));
+    assert(no_count(text_index_map_get(&map, &"two")));
+    // Enough entries to grow the table many times.
+    for i in 0..1000 { assert(no_count(put(&mutable map, int_to_text(i), i as uint))); };
+    assert(text_index_map_length(&map) == 1002);
+    let sum: mutable uint = 0;
+    let entries: vector text_index_map_entry = text_index_map_entries(&map);
+    for entry in &entries { sum := sum + (*entry).القيمة; };
+    assert(length(entries) == 1002 && sum == 499500 + 11);
+    for i in 0..1000 { if (i % 2 == 0) { assert(has_count(text_index_map_remove(&mutable map, &int_to_text(i)), i as uint)); }; };
+    assert(no_count(text_index_map_remove(&mutable map, &"0")));
+    for i in 0..1000 { assert(text_index_map_contains(&map, &int_to_text(i)) == (i % 2 == 1)); };
+    assert(text_index_map_length(&map) == 502);
+    text_index_map_clear(&mutable map);
+    assert(text_index_map_length(&map) == 0 && !text_index_map_contains(&map, &"1"));
+    assert(no_count(put(&mutable map, "1", 5)));
+}
+
+@@test
+def a_set_of_texts(): unit {
+    let set: mutable text_set = new_text_set();
+    match text_set_insert(&mutable set, "a") with | result.ok(added) -> { assert(added); } | result.err(_) -> { assert(false); };
+    match text_set_insert(&mutable set, "a") with | result.ok(added) -> { assert(!added); } | result.err(_) -> { assert(false); };
+    match text_set_insert(&mutable set, "b") with | result.ok(added) -> { assert(added); } | result.err(_) -> { assert(false); };
+    assert(text_set_length(&set) == 2 && length(text_set_values(&set)) == 2);
+    assert(text_set_contains(&set, &"b") && !text_set_contains(&set, &"c"));
+    assert(text_set_remove(&mutable set, &"a") && !text_set_remove(&mutable set, &"a"));
+    let values: vector string = text_set_values(&set);
+    assert(length(values) == 1 && values[0] == "b");
+    text_set_clear(&mutable set);
+    assert(text_set_length(&set) == 0 && !text_set_contains(&set, &"b"));
+}

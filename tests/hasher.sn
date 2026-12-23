@@ -1,0 +1,29 @@
+// FNV-1a gives the reference values of its specification for "" and "a",
+// over 32 and over 64 bits, and the FNV hasher builder picks a hasher other
+// than the default one.
+import std.debug.assert;
+from fnv.hash import fnv1a32_text, FnvHasher, BuildFnvHasher;
+from std.hash.hasher import Hasher, BuildDefaultHasher, hash_with;
+
+@@test
+def reference_values_of_32_bits(): unit {
+    assert(fnv1a32_text("") == 0x811c9dc5);
+    assert(fnv1a32_text("a") == 0xe40c292c);
+}
+
+@@test
+def reference_values_of_64_bits(): unit {
+    let empty: FnvHasher = FnvHasher.new();
+    assert(empty.finish() == 0xcbf29ce484222325);
+    let one: mutable FnvHasher = FnvHasher.new();
+    one.write_u8(0x61);
+    assert(one.finish() == 0xaf63dc4c8601ec8c);
+}
+
+@@test
+def the_builder_uses_fnv(): unit {
+    let x: int = 5;
+    let fixed: BuildDefaultHasher = { };
+    let fnv: BuildFnvHasher = { };
+    assert(hash_with(&fnv, &x) != hash_with(&fixed, &x));
+}
