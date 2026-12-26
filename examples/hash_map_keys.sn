@@ -1,6 +1,6 @@
 // Stable noncryptographic text hash: hash_map_keys.
-import std.io.println;
-import std.text.number;
+import std.io.stdio.println;
+import std.string.number;
 import fnv.hash;
 
 def main(): int {

@@ -1,9 +1,9 @@
 // FNV-1a values and the containers built on them. The values are those of Go
 // go1.23.4, src/hash/fnv/fnv_test.go (golden32a); those of the combined
 // hashes are FNV-1a of 64 bits computed with CPython.
-import std.debug.assert;
-import std.text.from_bytes;
-import std.text.number;
+import std.panicking;
+import std.string.from_bytes;
+import std.string.number;
 import fnv.combine;
 import fnv.hash;
 import fnv.text_index_map;

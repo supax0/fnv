@@ -1,4 +1,4 @@
-استورد المكتبة.تجزئة.المجزئ;
+استورد المكتبة.تجزئة;
 
 // Deterministic non-cryptographic FNV-1a hashing for bytes and UTF-8 text.
 // This is suitable for hash-table keys and stable tooling data, not security.

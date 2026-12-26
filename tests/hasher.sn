@@ -1,9 +1,9 @@
 // FNV-1a gives the reference values of its specification for "" and "a",
 // over 32 and over 64 bits, and the FNV hasher builder picks a hasher other
 // than the default one.
-import std.debug.assert;
+import std.panicking;
 from fnv.hash import fnv1a32_text, FnvHasher, BuildFnvHasher;
-from std.hash.hasher import Hasher, BuildDefaultHasher, hash_with;
+from std.hash import Hasher, BuildDefaultHasher, hash_with;
 
 @@test
 def reference_values_of_32_bits(): unit {
